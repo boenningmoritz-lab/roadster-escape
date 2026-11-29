@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05070c">
+<title>Roadster Escape</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+
+<div id="hud">
+  <canvas id="minimap" width="168" height="168"></canvas>
+  <div id="money"></div>
+  <div id="fps">-- FPS</div>
+  <div id="telemetry"></div>
+  <div id="speedo">
+    <div><span id="speedVal">0</span><span id="gearBox"><span id="gearMain">D</span><span id="gearSub">1</span></span></div>
+    <div id="speedUnit">KM/H</div>
+    <div id="rpmBar"><div id="rpmFill"></div></div>
+    <div id="bars"><div class="bar">BOOST<div class="track"><div class="fill" id="boostFill"></div></div></div>
+      <div class="bar">FLUG<div class="track"><div class="fill" id="flyFill"></div></div></div></div>
+    <div id="altInfo"></div>
+    <div id="mHud" hidden><div id="mTitle"></div><div id="mInfo"></div></div>
+    <div id="chaseHud" hidden><div id="chaseStars">★☆☆☆☆</div><div id="chaseStatus"></div>
+      <div id="bustBar"><div id="bustFill"></div><span>FESTNAHME</span></div></div>
+  </div>
+</div>
+
+<button class="topbtn" id="btnSettings" aria-label="Einstellungen">⚙︎</button>
+<button class="topbtn" id="btnReset" aria-label="Auto zurücksetzen">↺</button>
+<button class="topbtn" id="btnCam" aria-label="Kamera wechseln">🎥</button>
+<button class="topbtn" id="btnEgo" aria-label="Ego-Perspektive">EGO</button>
+<button class="topbtn" id="btnPolice" aria-label="Polizei-Verfolgung">🚨</button>
+<button class="topbtn" id="btnMissions" aria-label="Missionen">🏁</button>
+<button class="topbtn" id="btnGarage" aria-label="Garage">🔧</button>
+
+<div id="touch">
+  <div id="stickZone"></div>
+  <div id="stick"><div id="stickKnob"></div><div id="stickLabel">STEUERN</div></div>
+  <!-- Touch-Lenkrad: Leder mit Naht, Carbon-Speichen, Markierung oben -->
+  <div id="wheel"><div id="wheelRot"><svg viewBox="-100 -100 200 200" aria-hidden="true">
+    <defs>
+      <radialGradient id="wlLeather" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#4a4a4f"/><stop offset="0.55" stop-color="#1d1d21"/><stop offset="1" stop-color="#0b0b0d"/></radialGradient>
+      <linearGradient id="wlGrip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a60"/><stop offset="1" stop-color="#151518"/></linearGradient>
+      <pattern id="wlCarbon" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="6" fill="#1b1d21"/><rect width="3" height="3" fill="#2c3036"/><rect x="3" y="3" width="3" height="3" fill="#2c3036"/></pattern>
+      <radialGradient id="wlHub" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3d4148"/><stop offset="1" stop-color="#101114"/></radialGradient>
+    </defs>
+    <!-- Kranz -->
+    <circle r="82" fill="none" stroke="url(#wlLeather)" stroke-width="20"/>
+    <circle r="82" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="20" stroke-dasharray="0" transform="translate(1.5 2.5)" style="mix-blend-mode:multiply"/>
+    <circle r="82" fill="none" stroke="url(#wlLeather)" stroke-width="18"/>
+    <!-- Daumenauflagen (dicker, perforiertes Leder) -->
+    <path d="M -82 -26 A 86 86 0 0 0 -82 26" fill="none" stroke="url(#wlGrip)" stroke-width="24" stroke-linecap="round"/>
+    <path d="M 82 -26 A 86 86 0 0 1 82 26" fill="none" stroke="url(#wlGrip)" stroke-width="24" stroke-linecap="round"/>
+    <!-- Ziernähte -->
+    <circle r="73.5" fill="none" stroke="#c9a46a" stroke-opacity="0.55" stroke-width="1.1" stroke-dasharray="3 3"/>
+    <circle r="90.5" fill="none" stroke="#c9a46a" stroke-opacity="0.55" stroke-width="1.1" stroke-dasharray="3 3"/>
+    <!-- Glanzkante -->
+    <path d="M -62 -54 A 82 82 0 0 1 40 -72" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="3" stroke-linecap="round"/>
+    <!-- Markierung oben (12 Uhr) -->
+    <path d="M -6 -92 L 6 -92 L 6 -72 L -6 -72 Z" fill="#ff8a1f"/>
+    <!-- Carbon-Speichen -->
+    <path d="M -74 -8 L -26 -12 L -22 12 L -74 10 Z" fill="url(#wlCarbon)" stroke="#000" stroke-opacity="0.5"/>
+    <path d="M 74 -8 L 26 -12 L 22 12 L 74 10 Z" fill="url(#wlCarbon)" stroke="#000" stroke-opacity="0.5"/>
+    <path d="M -12 20 L 12 20 L 9 74 L -9 74 Z" fill="url(#wlCarbon)" stroke="#000" stroke-opacity="0.5"/>
+    <!-- Nabe -->
+    <circle r="27" fill="url(#wlHub)" stroke="#000" stroke-opacity="0.6" stroke-width="2"/>
+    <circle r="27" fill="none" stroke="#9aa3ad" stroke-opacity="0.35" stroke-width="1"/>
+    <path d="M -10 -4 L 0 8 L 10 -4" fill="none" stroke="#36e0ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Schaltwippen-Andeutung / Tasten -->
+    <circle cx="-40" cy="0" r="4" fill="#2a2d33" stroke="#555" stroke-width="0.8"/><circle cx="40" cy="0" r="4" fill="#2a2d33" stroke="#555" stroke-width="0.8"/>
+  </svg></div><div id="wheelLabel">LENKRAD DREHEN</div></div>
+  <div class="tbtn" id="tGas">GAS</div>
+  <div class="tbtn" id="tBrake">BREMSE<small>halten = R</small></div>
+  <div class="tbtn" id="tHand">HAND-<br>BREMSE</div>
+  <div class="tbtn" id="tBoost">BOOST</div>
+  <div class="tbtn" id="tFly">FLIEGEN<small id="flyLbl">abheben</small></div>
+</div>
+
+<button id="mAbort" class="topbtn" aria-label="Mission abbrechen">✕</button>
+<div id="mBig" hidden></div>
+<button id="mPrompt" hidden></button>
+<div id="missions" hidden><div class="panel"><h2>MISSIONEN</h2><div id="mList"></div><button class="closeBtn" id="mClose">Schließen</button></div></div>
+<div id="garage" hidden>
+  <div id="gView"></div>
+  <div id="gPanel">
+    <div id="gTop"><button id="gBack">‹ Zurück</button><span id="gMoney"></span></div>
+    <div id="gTabs" class="seg"><button data-tab="perf">Leistung</button><button data-tab="look">Optik</button><button data-tab="inside">Innenraum</button></div>
+    <div id="gList"></div>
+  </div>
+</div>
+<div id="mainMenu" hidden>
+  <div class="mmLogo"><span class="l1">ROADSTER</span><span class="l2">ESCAPE</span><small>Voltara Aero R · elektrischer Hypercar-Roadster</small></div>
+  <div class="mmBtns">
+    <button id="mmFree" class="mmBtn primary">▶ Freie Fahrt</button>
+    <button id="mmMissions" class="mmBtn">🏁 Missionen</button>
+    <button id="mmPolice" class="mmBtn">🚨 Polizei-Modus</button>
+    <div id="mmPoliceSel" hidden><button data-v="easy">Leicht</button><button data-v="normal">Normal</button><button data-v="hard">Schwer</button><button data-v="extreme">Extrem</button><button data-v="insane">Insane</button></div>
+    <button id="mmGarage" class="mmBtn">🔧 Garage</button>
+    <button id="mmSettings" class="mmBtn">⚙︎ Einstellungen</button>
+  </div>
+  <div id="mmMoney"></div>
+</div>
+<div id="coach" hidden></div>
+<div id="result" hidden><div class="panel"><h2 id="resTitle"></h2><p id="resText"></p><div id="resMoney"></div>
+  <button class="closeBtn" id="resBtn">Weiter</button></div></div>
+<div id="hint"><span id="hintText"></span><button id="hintBtn" hidden>Vollbild</button></div>
+<div id="toast"></div>
+
+<div id="settings">
+  <div class="panel">
+    <h2>PAUSE · EINSTELLUNGEN</h2>
+    <button class="closeBtn" id="btnMenu" style="margin:0 0 10px;background:rgba(255,255,255,0.1);color:#fff">☰ Hauptmenü</button>
+    <div class="row"><div>Polizei-Modus<small>Start/Stopp mit 🚨. Normal 2, Schwer 4, Extrem 6 + Hubschrauber, Insane 10 Wagen</small></div>
+      <div class="seg" data-key="policeLevel"><button data-v="easy">Leicht</button><button data-v="normal">Normal</button><button data-v="hard">Schwer</button><button data-v="extreme">Extrem</button><button data-v="insane">Insane</button></div></div>
+    <div class="row"><div>Tageszeit<small>Nachts: Scheinwerfer, Laternen, beleuchtete Fenster</small></div>
+      <div class="seg" data-key="timeOfDay"><button data-v="day">Tag</button><button data-v="dusk">Abend</button><button data-v="night">Nacht</button><button data-v="cycle">Ablauf</button></div></div>
+    <div class="row"><div>Wetter<small>Regen: nasse, spiegelnde Straßen und weniger Grip</small></div>
+      <div class="seg" data-key="weather"><button data-v="clear">Sonnig</button><button data-v="cloudy">Bewölkt</button><button data-v="rain">Regen</button><button data-v="fog">Nebel</button><button data-v="storm">Gewitter</button><button data-v="snow">Schnee</button></div></div>
+    <div class="row"><div>Lenkung<small>Neigen: Gerät wie ein Lenkrad drehen</small></div>
+      <div class="seg" data-key="steering"><button data-v="stick">Joystick</button><button data-v="tilt">Neigen</button></div></div>
+    <div class="row"><div>Lenk-Empfindlichkeit</div>
+      <div class="seg" data-key="steerSens"><button data-v="low">Niedrig</button><button data-v="mid">Mittel</button><button data-v="high">Hoch</button></div></div>
+    <div class="row"><div>Neigung umkehren<small>Falls das Auto beim Neigen in die falsche Richtung lenkt</small></div>
+      <div class="seg" data-key="tiltInvert"><button data-v="false">Aus</button><button data-v="true">An</button></div></div>
+    <div class="row"><div>Musik<small>Generierter Synthwave-Soundtrack</small></div>
+      <div class="seg" data-key="music"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Bewegungsunschärfe<small>Dezent bei hohem Tempo (nur Grafik Hoch)</small></div>
+      <div class="seg" data-key="blurFx"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Film-Look<small>Filmkorn und Farbsäume am Rand (nur Grafik Hoch)</small></div>
+      <div class="seg" data-key="filmLook"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Auflösung automatisch<small>Hält die Bildrate stabil (empfohlen)</small></div>
+      <div class="seg" data-key="dynres"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Ton<small>E-Motor, Reifen, Wind, Boost, Aufprall</small></div>
+      <div class="seg" data-key="sound"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Vibration<small>Haptisches Feedback, wo das Gerät es unterstützt</small></div>
+      <div class="seg" data-key="haptics"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Fahrhilfen<small>Traktions- &amp; Stabilitätskontrolle. Aus = mehr Driften</small></div>
+      <div class="seg" data-key="tractionControl"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Grafik<small>Baumzahl, Verkehr und Kantenglättung ändern sich nach dem Neuladen</small></div>
+      <div class="seg" data-key="quality"><button data-v="low">Niedrig</button><button data-v="medium">Mittel</button><button data-v="high">Hoch</button></div></div>
+    <div class="row"><div>Telemetrie<small>Physik-Daten pro Rad anzeigen</small></div>
+      <div class="seg" data-key="telemetry"><button data-v="true">An</button><button data-v="false">Aus</button></div></div>
+    <div class="row"><div>Leistungstest<small>15 s Fahrt durch die Stadt, misst die echte Bildrate auf diesem Gerät</small></div>
+      <div class="seg"><button id="btnBench">Starten</button></div></div>
+    <button class="closeBtn" id="btnClose">Weiterfahren</button>
+    <div class="help">Tastatur (zum Testen am Rechner): W/↑ Gas · S/↓ Bremse/Rückwärts · A/D ←/→ Lenken ·
+      Leertaste Handbremse · C Kamera · V Ego · Shift Boost · F Fliegen (Leertaste/X: hoch/runter) · N Tag/Nacht · R Zurücksetzen · T Telemetrie.<br>
+      Touch: links der Schieber zum Lenken (je weiter, desto stärker), rechts Gas/Bremse/Boost/Fliegen. Auf freier Fläche wischen dreht die Kamera, zwei Finger zoomen.</div>
+  </div>
+</div>
+
+<div id="loading"><div class="lTitle">ROADSTER <span>ESCAPE</span></div><div class="lBar"><div id="lFill"></div></div><div id="lText">Lade …</div></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
